@@ -1,21 +1,25 @@
 import axios from "axios";
 
-const url = 'https://67d6c4f4286fdac89bc2ee6a.mockapi.io/api/test/EquipmentInfo'
+class PageService {
+  constructor() {
+    console.log("Service is running")
+    // Hardcoded authentication token
+    this.authToken = "YOUR_HARDCODED_AUTH_TOKEN";
 
-import { BaseService, SessionService } from "ecm_app_commonlib";
-import axios from "axios";
+    // Create an Axios instance with the base URL and auth headers
+    this.apiClient = axios.create({
+      baseURL: "https://67d6c4f4286fdac89bc2ee6a.mockapi.io/api/test",
+      headers: {
+        Authorization: `Bearer ${this.authToken}`,
+      },
+    });
+  }
 
-export default class CreateEquipService {
-    constructor() {
-        console.log("🚀 EquipService Initialized!");
-      }
+  // Async method to get equipment info
+  async getEquipmentInfo() {
+    const response = await this.apiClient.get("/EquipmentInfo");
+    return response;
+  }
+}
 
-      async getAll(){
-        try {
-            const response = axios.get(url)
-        } catch (error) {
-            console.log("error when fetching", error)
-            return []
-        }
-      }
-    }
+export default PageService;
