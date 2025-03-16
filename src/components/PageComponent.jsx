@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import "@grapecity/wijmo.styles/wijmo.css";
 import { FlexGrid } from "@grapecity/wijmo.react.grid";
 import { CollectionView } from "@grapecity/wijmo";
-import { MinusCircleIcon, PlusCircleIcon, Search } from "lucide-react";
+import { MinusCircleIcon, PlusCircleIcon, Save, SaveAll, SaveAllIcon, Search } from "lucide-react";
 
 // Import the PageService class
 import PageService from "./pageService";
@@ -49,7 +49,7 @@ const PageComponent = () => {
       console.error("Error fetching data: ", error);
     }
   };
-  
+
   // Handler to add a new row to the grid
   const handleAddNewRow = () => {
     // If a new row is already in progress, commit it first.
@@ -63,6 +63,66 @@ const PageComponent = () => {
       gridRef.current.beginEdit();
     }
   };
+
+    // Handler to save both new and edited rows.
+  const handleSave = async () => {
+    console.log("Save button clicked.");
+
+    // End any pending editing on the grid.
+    if (gridRef.current) {
+      console.log("Finishing any pending grid editing.");
+      gridRef.current.finishEditing();
+    }
+
+    // If a new row is in progress, commit it.
+    if (collectionView.isAddingNew) {
+      console.log("Committing new row in progress.");
+      collectionView.commitNew();
+    }
+
+    // Refresh the CollectionView so that change tracking is up-to-date.
+    collectionView.refresh();
+
+    // Retrieve new and edited rows.
+    const newRows = collectionView.itemsAdded;
+    const updatedRows = collectionView.itemsEdited;
+
+    console.log("New Rows detected:", newRows);
+    console.log("Updated Rows detected:", updatedRows);
+
+    // If there are no changes, exit.
+    if (newRows.length === 0 && updatedRows.length === 0) {
+      console.log("No changes detected. Nothing to save.");
+      return;
+    }
+
+    // Process new rows: use POST.
+    for (const newRow of newRows) {
+      try {
+        const response = await pageService.createEquipment(newRow);
+        console.log("New row saved:", response.data);
+        // console.log("iteration new row", newRow)
+      } catch (err) {
+        console.error("Error saving new row:", err);
+      }
+    }
+
+    // Process updated rows: use PUT.
+    for (const updatedRow of updatedRows) {
+      try {
+        const response = await pageService.updateEquipmentInfo(updatedRow);
+        console.log("Updated row saved:", response.data);
+        // console.log("iteration updated row", updatedRow)
+      } catch (err) {
+        console.error("Error updating row:", err);
+      }
+    }
+
+    // After a successful save, clear the change tracking.
+    collectionView.commitChanges();
+    console.log("All changes have been successfully saved and committed.");
+  };
+
 
   return (
     <div>
@@ -80,9 +140,7 @@ const PageComponent = () => {
           <button className="cursor-pointer">
             <MinusCircleIcon />
           </button>
-          <button className="cursor-pointer">
-            <MinusCircleIcon />
-          </button>
+          
         </div>
       </div>
       <FlexGrid
@@ -92,6 +150,13 @@ const PageComponent = () => {
         allowSorting={true}
         isReadOnly={false}
       />
+      <div className="flex justify-end me-5">
+
+      <button onClick={handleSave} className="cursor-pointer mt-10 flex border">
+            <SaveAllIcon />
+            Update
+          </button>
+      </div>
     </div>
   );
 };
